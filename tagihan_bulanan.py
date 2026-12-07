@@ -1,4 +1,4 @@
-from src.tarif_listrik import TARIF_GOLONGAN, hitung_pelanggan, hitung_rekap_periode
+from tarif_listrik import TARIF_GOLONGAN, hitung_pelanggan, hitung_rekap_periode
 
 NAMA_GOLONGAN = {
     "R1-900": "R1-900",
