@@ -1,0 +1,173 @@
+from tarif_listrik import (
+    TARIF_GOLONGAN,
+    hitung_rincian_tagihan,
+    pecah_pemakaian,
+    ringkasan_periode,
+)
+ 
+ 
+def format_rupiah(nilai):
+    """Format angka menjadi rupiah dengan pemisah ribuan titik."""
+    return f"Rp {nilai:,.0f}".replace(",", ".")
+ 
+ 
+def input_periode():
+    while True:
+        periode = input("Masukkan periode tagihan (contoh: Desember 2026): ").strip()
+        if periode:
+            return periode
+        print("Periode tidak boleh kosong.")
+ 
+ 
+def input_jumlah_pelanggan():
+    while True:
+        try:
+            jumlah = int(input("Masukkan jumlah pelanggan: ").strip())
+            if jumlah > 0:
+                return jumlah
+            print("Jumlah pelanggan harus lebih besar dari 0.")
+        except ValueError:
+            print("Masukkan bilangan bulat yang valid.")
+ 
+ 
+def input_golongan():
+    pilihan = {nama.casefold(): nama for nama in TARIF_GOLONGAN}
+    while True:
+        print("Pilihan golongan: " + ", ".join(TARIF_GOLONGAN))
+        masukan = input("Golongan daya: ").strip().casefold()
+        if masukan in pilihan:
+            return pilihan[masukan]
+        print("Golongan tidak valid. Silakan pilih golongan yang tersedia.")
+ 
+ 
+def input_meter_bulan_lalu():
+    while True:
+        try:
+            meter = int(input("Meter bulan lalu (kWh): ").strip())
+            if meter >= 0:
+                return meter
+            print("Meter bulan lalu tidak boleh kurang dari 0.")
+        except ValueError:
+            print("Masukkan angka meter berupa bilangan bulat.")
+ 
+ 
+def input_meter_bulan_ini(meter_bulan_lalu):
+    while True:
+        try:
+            meter = int(input("Meter bulan ini (kWh): ").strip())
+            if meter >= meter_bulan_lalu:
+                return meter
+            print("Meter bulan ini tidak boleh lebih kecil dari meter bulan lalu.")
+        except ValueError:
+            print("Masukkan angka meter berupa bilangan bulat.")
+ 
+ 
+def input_status_bayar():
+    pilihan = {
+        "tepat waktu": "Tepat Waktu",
+        "terlambat": "Terlambat",
+    }
+    while True:
+        status = input("Status pembayaran (Tepat Waktu/Terlambat): ").strip().casefold()
+        if status in pilihan:
+            return pilihan[status]
+        print("Status harus Tepat Waktu atau Terlambat.")
+ 
+ 
+def cetak_struk(pelanggan, periode):
+    kwh_blok1, kwh_blok2, kwh_blok3 = pecah_pemakaian(pelanggan["total_kwh"])
+    print("\n" + "=" * 58)
+    print("                 RINCIAN STRUK TAGIHAN LISTRIK")
+    print("=" * 58)
+    print(f"Periode             : {periode}")
+    print(f"Nama pelanggan      : {pelanggan['nama']}")
+    print(f"Golongan daya       : {pelanggan['golongan']}")
+    print(f"Meter bulan lalu    : {pelanggan['meter_lalu']} kWh")
+    print(f"Meter bulan ini     : {pelanggan['meter_ini']} kWh")
+    print(f"Total pemakaian     : {pelanggan['total_kwh']} kWh")
+    print("-" * 58)
+    print(f"Blok 1 ({kwh_blok1:>3} kWh)    : {format_rupiah(pelanggan['biaya_blok1'])}")
+    print(f"Blok 2 ({kwh_blok2:>3} kWh)    : {format_rupiah(pelanggan['biaya_blok2'])}")
+    print(f"Blok 3 ({kwh_blok3:>3} kWh)    : {format_rupiah(pelanggan['biaya_blok3'])}")
+    print(f"Biaya beban         : {format_rupiah(pelanggan['biaya_beban'])}")
+    print(f"PPJ                 : {format_rupiah(pelanggan['nominal_ppj'])}")
+    print(f"Status pembayaran  : {pelanggan['status_bayar']}")
+    print(f"Denda keterlambatan : {format_rupiah(pelanggan['denda'])}")
+    print("-" * 58)
+    print(f"TOTAL TAGIHAN       : {format_rupiah(pelanggan['total_tagihan'])}")
+    print("=" * 58)
+ 
+ 
+def cetak_rekap(periode, daftar_pelanggan):
+    (
+        jumlah_pelanggan,
+        total_kwh,
+        total_biaya_dasar,
+        total_ppj,
+        total_denda,
+        grand_total,
+    ) = ringkasan_periode(daftar_pelanggan)
+ 
+    print("\n" + "=" * 58)
+    print("                 REKAPITULASI TAGIHAN PERIODE")
+    print("=" * 58)
+    print(f"Periode tagihan          : {periode}")
+    print(f"Jumlah pelanggan         : {jumlah_pelanggan}")
+    print(f"Total pemakaian           : {total_kwh} kWh")
+    print(f"Total biaya pemakaian dan beban: {format_rupiah(total_biaya_dasar)}")
+    print(f"Total PPJ terkumpul       : {format_rupiah(total_ppj)}")
+    print(f"Total denda keterlambatan : {format_rupiah(total_denda)}")
+    print(f"GRAND TOTAL TAGIHAN       : {format_rupiah(grand_total)}")
+    print("=" * 58)
+ 
+ 
+def main():
+    print("KALKULATOR TAGIHAN LISTRIK BULANAN")
+    periode = input_periode()
+    jumlah_pelanggan = input_jumlah_pelanggan()
+    daftar_pelanggan = []
+ 
+    for nomor in range(1, jumlah_pelanggan + 1):
+        print(f"\nData pelanggan ke-{nomor}")
+        nama = input("Nama pelanggan: ").strip() or f"Pelanggan {nomor}"
+        golongan = input_golongan()
+        meter_lalu = input_meter_bulan_lalu()
+        meter_ini = input_meter_bulan_ini(meter_lalu)
+        status_bayar = input_status_bayar()
+        total_kwh = meter_ini - meter_lalu
+ 
+        (
+            biaya_blok1,
+            biaya_blok2,
+            biaya_blok3,
+            biaya_beban,
+            nominal_ppj,
+            denda,
+            total_tagihan,
+        ) = hitung_rincian_tagihan(golongan, total_kwh, status_bayar)
+        biaya_pemakaian = biaya_blok1 + biaya_blok2 + biaya_blok3
+ 
+        pelanggan = {
+            "nama": nama,
+            "golongan": golongan,
+            "meter_lalu": meter_lalu,
+            "meter_ini": meter_ini,
+            "total_kwh": total_kwh,
+            "status_bayar": status_bayar,
+            "biaya_blok1": biaya_blok1,
+            "biaya_blok2": biaya_blok2,
+            "biaya_blok3": biaya_blok3,
+            "biaya_pemakaian": biaya_pemakaian,
+            "biaya_beban": biaya_beban,
+            "nominal_ppj": nominal_ppj,
+            "denda": denda,
+            "total_tagihan": total_tagihan,
+        }
+        daftar_pelanggan.append(pelanggan)
+        cetak_struk(pelanggan, periode)
+ 
+    cetak_rekap(periode, daftar_pelanggan)
+ 
+ 
+if __name__ == "__main__":
+    main()
