@@ -1,0 +1,29 @@
+Buat file modul
+1.perhitungan tarif progresif listrik (tarif_listrik.py) yang mengimplementasikan
+pemecahan 3 blok kWh
+2.perhitungan biaya per golongan
+3.PPJ
+4.denda
+5.multiple return.
+
+
+(*INI FILE MODUL*)
+
+
+Buat file program utama
+1.(tagihan_bulanan.py) yang mengimpor modul perhitungan
+2.menangani validasi input berulang (while)
+3.iterasi multi-pelanggan (for)
+4.tampilan rincian struk tagihan per
+pelanggan
+5.rekapitulasi total periode.
+
+(*INI FILE UTAMA*)
+
+
+
+-Rama 1(modul file)&2(modul utama)
+-Isa 2(Modul File)& 3(Modul Utama)
+-Robi  3(file modul)&5(modul utama)
+-Yudika 4(Modul File)&4(Modul Utama)
+-levy 5 (Modul File)&1(Modul Utama)
