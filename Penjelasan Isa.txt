@@ -1,5 +1,0 @@
-#src/tarif_listrik.py (Logika Inti): Menyimpan data tarif per golongan (R1-900, R1-1300, R1-2200, B1-Bisnis), memecah pemakaian ke 3 blok progresif (pecah_blok_kwh), menghitung biaya blok, beban, PPJ, denda, serta total tagihan (hitung_rincian_tagihan & proses_pelanggan), dan menyusun rekapitulasi periode (hitung_ringkasan_periode). Bebas input()/print() agar siap di-import kode lain.
-
-#src/tagihan_bulanan.py (Antarmuka CLI): Mengelola input dan validasi berulang (while), memproses banyak pelanggan (for), mencetak struk, dan menampilkan rekapitulasi akhir di terminal. Dibungkus if __name__ == "__main__": agar aman saat modul di-import.
-
-#Integrasi Kode Lain: Cukup import fungsi dari src.tarif_listrik (seperti proses_pelanggan dan hitung_ringkasan_periode) untuk memakai logika perhitungan tanpa menulis ulang rumus.
