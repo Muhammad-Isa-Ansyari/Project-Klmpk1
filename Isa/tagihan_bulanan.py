@@ -1,12 +1,27 @@
-from tarif_listrik import DATA_GOLONGAN, cetak_struk, hitung_tagihan_listrik
+from tarif_listrik import (
+    TARIF_GOLONGAN,
+    hitung_rincian_tagihan,
+    normalisasi_golongan,
+    pecah_blok_kwh,
+    ringkas_rekap_periode,
+)
+
+
+def minta_periode():
+    """Meminta periode penagihan agar tidak kosong."""
+    while True:
+        periode = input("Masukkan periode penagihan (contoh: Desember 2026): ").strip()
+        if periode:
+            return periode
+        print("Periode penagihan tidak boleh kosong.")
 
 
 def minta_jumlah_pelanggan():
-    """Meminta jumlah pelanggan dengan validasi input berulang (while)."""
+    """Meminta jumlah pelanggan berupa bilangan bulat > 0."""
     while True:
         teks = input("Masukkan jumlah pelanggan: ").strip()
         if not teks.isdigit():
-            print("Input tidak valid. Masukkan angka bulat positif (contoh: 2).")
+            print("Input tidak valid. Masukkan angka bulat lebih dari 0.")
             continue
 
         jumlah = int(teks)
@@ -17,118 +32,153 @@ def minta_jumlah_pelanggan():
         return jumlah
 
 
-def minta_nama_pelanggan(urutan):
-    """Meminta nama pelanggan agar tidak kosong (while)."""
-    while True:
-        nama = input(f"Nama pelanggan ke-{urutan}: ").strip()
-        if nama:
-            return nama
-        print("Nama pelanggan tidak boleh kosong.")
-
-
 def minta_golongan():
-    """Meminta pilihan golongan pelanggan dengan validasi berulang (while)."""
-    daftar_golongan = list(DATA_GOLONGAN.keys())
+    """Meminta golongan daya (case-insensitive) sesuai daftar."""
+    daftar_tampil = ", ".join(TARIF_GOLONGAN.keys())
     while True:
-        print("Golongan tersedia:", ", ".join(daftar_golongan))
-        golongan = input("Pilih golongan: ").strip()
-        if golongan in DATA_GOLONGAN:
-            return golongan
-        print("Golongan tidak dikenal. Silakan pilih sesuai daftar.")
+        teks = input(f"Masukkan golongan ({daftar_tampil}): ").strip()
+        golongan_valid = normalisasi_golongan(teks)
+        if golongan_valid is not None:
+            return golongan_valid
+        print("Golongan tidak valid. Silakan pilih salah satu dari daftar.")
 
 
-def minta_kwh():
-    """Meminta pemakaian kWh dengan validasi angka >= 0 (while)."""
+def minta_angka_meter(pesan, batas_minimal=0):
+    """Meminta angka meteran (>= batas_minimal) menggunakan perulangan while."""
     while True:
-        teks = input("Masukkan pemakaian kWh: ").strip().replace(",", ".")
+        teks = input(pesan).strip().replace(",", ".")
         try:
-            kwh = float(teks)
+            nilai = float(teks)
         except ValueError:
-            print("Input tidak valid. Masukkan angka (contoh: 250 atau 185.5).")
+            print("Input tidak valid. Masukkan angka yang benar.")
             continue
 
-        if kwh < 0:
-            print("Pemakaian kWh tidak boleh negatif.")
+        if nilai < batas_minimal:
+            print(f"Nilai meter harus >= {batas_minimal}.")
             continue
 
-        return kwh
+        return nilai
 
 
-def minta_status_terlambat():
-    """Meminta status keterlambatan bayar (y/n) dengan validasi berulang (while)."""
+def minta_status_bayar():
+    """Meminta status keterlambatan bayar: 'Tepat Waktu' atau 'Terlambat'."""
     while True:
-        jawab = input("Apakah pembayaran terlambat? (y/n): ").strip().lower()
-        if jawab in ("y", "ya", "true", "1"):
-            return True
-        if jawab in ("n", "tidak", "false", "0"):
-            return False
-        print("Input tidak valid. Ketik 'y' untuk ya atau 'n' untuk tidak.")
+        teks = input("Status pembayaran (Tepat Waktu / Terlambat): ").strip().lower()
+        if teks == "tepat waktu":
+            return "Tepat Waktu"
+        if teks == "terlambat":
+            return "Terlambat"
+        print("Input tidak valid. Ketik 'Tepat Waktu' atau 'Terlambat'.")
 
 
-def cetak_rekap_periode(daftar_hasil):
-    """Menampilkan rekapitulasi total tagihan untuk seluruh pelanggan."""
-    total_pelanggan = len(daftar_hasil)
-    total_kwh_periode = 0
-    total_biaya_kwh_periode = 0
-    total_beban_periode = 0
-    total_ppj_periode = 0
-    total_denda_periode = 0
-    total_tagihan_periode = 0
-
-    for item in daftar_hasil:
-        total_kwh_periode += item["kwh"]
-        total_biaya_kwh_periode += item["biaya_kwh"]
-        total_beban_periode += item["biaya_beban"]
-        total_ppj_periode += item["ppj"]
-        total_denda_periode += item["denda"]
-        total_tagihan_periode += item["total_tagihan"]
-
-    print("\n" + "=" * 44)
-    print("REKAPITULASI TOTAL TAGIHAN PERIODE")
-    print("=" * 44)
-    print(f"Jumlah Pelanggan   : {total_pelanggan}")
-    print(f"Total Pemakaian kWh : {total_kwh_periode:,.2f} kWh")
-    print(f"Total Biaya kWh    : Rp {total_biaya_kwh_periode:,.2f}")
-    print(f"Total Biaya Beban  : Rp {total_beban_periode:,.2f}")
-    print(f"Total PPJ          : Rp {total_ppj_periode:,.2f}")
-    print(f"Total Denda        : Rp {total_denda_periode:,.2f}")
-    print("-" * 44)
-    print(f"GRAND TOTAL TAGIHAN: Rp {total_tagihan_periode:,.2f}")
-    print("=" * 44)
+def format_angka(nilai):
+    """Memformat angka agar mudah dibaca (tanpa desimal berlebih jika bulat)."""
+    if float(nilai).is_integer():
+        return f"{int(nilai):,}"
+    return f"{nilai:,.2f}"
 
 
-def jalankan_tagihan_bulanan():
-    """Alur utama program tagihan bulanan multi-pelanggan."""
-    print("=== PROGRAM TAGIHAN LISTRIK BULANAN ===")
+def cetak_struk_pelanggan(periode, nomor, golongan, meter_lalu, meter_ini, total_kwh, blok_kwh, rincian, status_bayar):
+    """Menampilkan rincian struk tagihan per pelanggan."""
+    kwh_b1, kwh_b2, kwh_b3 = blok_kwh
+    biaya_b1, biaya_b2, biaya_b3, biaya_beban, nominal_ppj, denda, total_tagihan = rincian
+
+    print("\n" + "-" * 48)
+    print(f"STRUK TAGIHAN PELANGGAN #{nomor} - {periode}")
+    print("-" * 48)
+    print(f"Golongan          : {golongan}")
+    print(f"Meter Bulan Lalu  : {format_angka(meter_lalu)} kWh")
+    print(f"Meter Bulan Ini   : {format_angka(meter_ini)} kWh")
+    print(f"Total Pemakaian   : {format_angka(total_kwh)} kWh")
+    print(f"  - Blok 1 (0-60) : {format_angka(kwh_b1)} kWh -> Rp {format_angka(biaya_b1)}")
+    print(f"  - Blok 2 (61-200): {format_angka(kwh_b2)} kWh -> Rp {format_angka(biaya_b2)}")
+    print(f"  - Blok 3 (>200) : {format_angka(kwh_b3)} kWh -> Rp {format_angka(biaya_b3)}")
+    print(f"Biaya Beban       : Rp {format_angka(biaya_beban)}")
+    print(f"PPJ               : Rp {format_angka(nominal_ppj)}")
+    print(f"Status Bayar      : {status_bayar}")
+    print(f"Denda             : Rp {format_angka(denda)}")
+    print("-" * 48)
+    print(f"TOTAL TAGIHAN     : Rp {format_angka(total_tagihan)}")
+    print("-" * 48)
+
+
+def cetak_rekap_akhir(periode, ringkasan):
+    """Menampilkan rekapitulasi akhir periode."""
+    (
+        jumlah_pelanggan,
+        total_kwh,
+        total_biaya_dan_beban,
+        total_ppj,
+        total_denda,
+        grand_total,
+    ) = ringkasan
+
+    print("\n" + "=" * 48)
+    print(f"REKAPITULASI AKHIR PERIODE: {periode}")
+    print("=" * 48)
+    print(f"Jumlah Pelanggan Terlayani : {jumlah_pelanggan}")
+    print(f"Total kWh Terpakai         : {format_angka(total_kwh)} kWh")
+    print(f"Total Biaya Pemakaian&Beban: Rp {format_angka(total_biaya_dan_beban)}")
+    print(f"Total PPJ Terkumpul        : Rp {format_angka(total_ppj)}")
+    print(f"Total Denda Keterlambatan  : Rp {format_angka(total_denda)}")
+    print("=" * 48)
+    print(f"GRAND TOTAL TAGIHAN        : Rp {format_angka(grand_total)}")
+    print("=" * 48)
+
+
+def main():
+    print("=== KALKULATOR TAGIHAN LISTRIK BULANAN ===")
+    periode = minta_periode()
     jumlah_pelanggan = minta_jumlah_pelanggan()
-    hasil_semua_pelanggan = []
+    data_periode = []
 
-    # Iterasi multi-pelanggan menggunakan for
-    for i in range(1, jumlah_pelanggan + 1):
-        print(f"\n--- Input Data Pelanggan #{i} ---")
-        nama = minta_nama_pelanggan(i)
+    for nomor in range(1, jumlah_pelanggan + 1):
+        print(f"\n--- Input Data Pelanggan ke-{nomor} ---")
         golongan = minta_golongan()
-        kwh = minta_kwh()
-        terlambat = minta_status_terlambat()
+        meter_lalu = minta_angka_meter("Masukkan nilai meter bulan lalu (>= 0): ", batas_minimal=0)
+        meter_ini = minta_angka_meter(
+            f"Masukkan nilai meter bulan ini (>= {format_angka(meter_lalu)}): ",
+            batas_minimal=meter_lalu,
+        )
+        status_bayar = minta_status_bayar()
 
-        total_tagihan, biaya_kwh, ppj, denda, biaya_beban, rincian = hitung_tagihan_listrik(
+        total_kwh = meter_ini - meter_lalu
+        kwh_b1, kwh_b2, kwh_b3 = pecah_blok_kwh(total_kwh)
+        biaya_b1, biaya_b2, biaya_b3, biaya_beban, nominal_ppj, denda, total_tagihan = hitung_rincian_tagihan(
             golongan=golongan,
-            kwh=kwh,
-            terlambat=terlambat,
+            kwh_b1=kwh_b1,
+            kwh_b2=kwh_b2,
+            kwh_b3=kwh_b3,
+            status_bayar=status_bayar,
         )
 
-        # Tampilan rincian struk tagihan per pelanggan
-        print(f"\nPelanggan     : {nama}")
-        cetak_struk(rincian)
+        rincian_tuple = (biaya_b1, biaya_b2, biaya_b3, biaya_beban, nominal_ppj, denda, total_tagihan)
+        cetak_struk_pelanggan(
+            periode=periode,
+            nomor=nomor,
+            golongan=golongan,
+            meter_lalu=meter_lalu,
+            meter_ini=meter_ini,
+            total_kwh=total_kwh,
+            blok_kwh=(kwh_b1, kwh_b2, kwh_b3),
+            rincian=rincian_tuple,
+            status_bayar=status_bayar,
+        )
 
-        # Simpan data pelanggan untuk rekapitulasi periode
-        data_pelanggan = dict(rincian)
-        data_pelanggan["nama"] = nama
-        hasil_semua_pelanggan.append(data_pelanggan)
+        data_periode.append(
+            {
+                "total_kwh": total_kwh,
+                "biaya_pemakaian": biaya_b1 + biaya_b2 + biaya_b3,
+                "biaya_beban": biaya_beban,
+                "nominal_ppj": nominal_ppj,
+                "denda": denda,
+                "total_tagihan": total_tagihan,
+            }
+        )
 
-    # Rekapitulasi total periode
-    cetak_rekap_periode(hasil_semua_pelanggan)
+    ringkasan = ringkas_rekap_periode(data_periode)
+    cetak_rekap_akhir(periode, ringkasan)
 
 
 if __name__ == "__main__":
-    jalankan_tagihan_bulanan()
+    main()
