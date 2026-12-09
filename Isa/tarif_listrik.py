@@ -1,113 +1,119 @@
-# Data tarif per golongan listrik
-# Format: batas blok 1, batas blok 2, tarif per blok (1, 2, 3), biaya beban, ppj, denda
-DATA_GOLONGAN = {
-    "R-1/900VA": {
-        "batas_1": 100,
-        "batas_2": 300,
-        "tarif_blok": (500, 1000, 1500),
-        "biaya_beban": 25000,
-        "ppj": 0.10,          # 10%
+# Konstanta tarif per golongan sesuai studi kasus
+# Format: blok_1 (0-60), blok_2 (61-200), blok_3 (>200), biaya_beban, tarif_ppj, denda
+TARIF_GOLONGAN = {
+    "R1-900": {
+        "tarif_blok": (600, 1000, 1352),
+        "biaya_beban": 20000,
+        "tarif_ppj": 0.05,
         "denda": 15000,
     },
-    "R-1/1300VA": {
-        "batas_1": 100,
-        "batas_2": 300,
-        "tarif_blok": (1200, 1444.70, 1700),
-        "biaya_beban": 35000,
-        "ppj": 0.10,          # 10%
+    "R1-1300": {
+        "tarif_blok": (1352, 1444, 1550),
+        "biaya_beban": 30000,
+        "tarif_ppj": 0.07,
         "denda": 25000,
     },
-    "R-2/3500VA": {
-        "batas_1": 150,
-        "batas_2": 400,
-        "tarif_blok": (1500, 1750, 2000),
-        "biaya_beban": 60000,
-        "ppj": 0.12,          # 12%
-        "denda": 50000,
+    "R1-2200": {
+        "tarif_blok": (1444, 1550, 1699),
+        "biaya_beban": 45000,
+        "tarif_ppj": 0.08,
+        "denda": 40000,
+    },
+    "B1-Bisnis": {
+        "tarif_blok": (1114, 1444, 1699),
+        "biaya_beban": 75000,
+        "tarif_ppj": 0.10,
+        "denda": 75000,
     },
 }
 
-
-def pecah_3_blok(kwh, batas_1, batas_2):
-    """Memecah pemakaian kWh menjadi 3 blok progresif."""
-    if kwh < 0:
-        raise ValueError("Pemakaian kWh tidak boleh negatif.")
-
-    blok_1 = min(kwh, batas_1)
-    blok_2 = max(0, min(kwh, batas_2) - batas_1)
-    blok_3 = max(0, kwh - batas_2)
-
-    # Multiple return: mengembalikan 3 nilai blok kWh
-    return blok_1, blok_2, blok_3
+# Pemetaan huruf kecil ke nama golongan resmi (untuk input case-insensitive)
+PETA_GOLONGAN = {nama.lower(): nama for nama in TARIF_GOLONGAN}
 
 
-def hitung_tagihan_listrik(golongan, kwh, terlambat=False):
+def normalisasi_golongan(input_golongan):
+    """Mengubah input golongan (case-insensitive) ke format resmi atau None jika tidak valid."""
+    return PETA_GOLONGAN.get(input_golongan.strip().lower())
+
+
+def pecah_blok_kwh(total_kwh):
     """
-    Menghitung tagihan listrik dan mengembalikan banyak nilai (multiple return).
-    Urutan return: total_tagihan, biaya_kwh, ppj, denda, biaya_beban, rincian
+    Memecah total pemakaian kWh menjadi 3 blok progresif:
+    - Blok 1: 0 s.d. 60 kWh
+    - Blok 2: 61 s.d. 200 kWh (maksimal 140 kWh)
+    - Blok 3: > 200 kWh (sisa di atas 200 kWh)
+    Multiple return: (kwh_b1, kwh_b2, kwh_b3)
     """
-    if golongan not in DATA_GOLONGAN:
-        raise KeyError(f"Golongan '{golongan}' tidak tersedia.")
+    if total_kwh < 0:
+        raise ValueError("Total kWh tidak boleh negatif.")
 
-    data = DATA_GOLONGAN[golongan]
+    kwh_b1 = min(total_kwh, 60)
+    kwh_b2 = max(0, min(total_kwh, 200) - 60)
+    kwh_b3 = max(0, total_kwh - 200)
 
-    # 1. Pecah pemakaian menjadi 3 blok kWh
-    b1, b2, b3 = pecah_3_blok(kwh, data["batas_1"], data["batas_2"])
-
-    # 2. Hitung biaya per blok dan total biaya kWh
-    t1, t2, t3 = data["tarif_blok"]
-    biaya_b1 = b1 * t1
-    biaya_b2 = b2 * t2
-    biaya_b3 = b3 * t3
-    biaya_kwh = biaya_b1 + biaya_b2 + biaya_b3
-
-    # 3. Hitung PPJ dari (biaya kWh + biaya beban)
-    biaya_beban = data["biaya_beban"]
-    ppj = (biaya_kwh + biaya_beban) * data["ppj"]
-
-    # 4. Hitung denda dan total tagihan
-    denda = data["denda"] if terlambat else 0
-    total_tagihan = biaya_kwh + biaya_beban + ppj + denda
-
-    rincian = {
-        "golongan": golongan,
-        "kwh": kwh,
-        "blok_kwh": (b1, b2, b3),
-        "biaya_blok": (biaya_b1, biaya_b2, biaya_b3),
-        "biaya_kwh": biaya_kwh,
-        "biaya_beban": biaya_beban,
-        "ppj": ppj,
-        "denda": denda,
-        "total_tagihan": total_tagihan,
-    }
-
-    # 5. Multiple return
-    return total_tagihan, biaya_kwh, ppj, denda, biaya_beban, rincian
+    return kwh_b1, kwh_b2, kwh_b3
 
 
-def cetak_struk(rincian):
-    """Menampilkan rincian tagihan secara sederhana."""
-    b1, b2, b3 = rincian["blok_kwh"]
-    bb1, bb2, bb3 = rincian["biaya_blok"]
+def hitung_rincian_tagihan(golongan, kwh_b1, kwh_b2, kwh_b3, status_bayar):
+    """
+    Menghitung biaya per blok, biaya beban, PPJ (dibulatkan ke rupiah terdekat),
+    denda keterlambatan, dan total tagihan pelanggan.
+    Multiple return: (biaya_b1, biaya_b2, biaya_b3, biaya_beban, nominal_ppj, denda, total_tagihan)
+    """
+    golongan_resmi = normalisasi_golongan(golongan)
+    if golongan_resmi is None:
+        raise ValueError(f"Golongan '{golongan}' tidak valid.")
 
-    print("=== STRUK TAGIHAN LISTRIK ===")
-    print("Golongan      :", rincian["golongan"])
-    print("Total kWh     :", rincian["kwh"])
-    print(f"  Blok 1      : {b1} kWh (Rp {bb1:,.2f})")
-    print(f"  Blok 2      : {b2} kWh (Rp {bb2:,.2f})")
-    print(f"  Blok 3      : {b3} kWh (Rp {bb3:,.2f})")
-    print(f"Biaya kWh     : Rp {rincian['biaya_kwh']:,.2f}")
-    print(f"Biaya Beban   : Rp {rincian['biaya_beban']:,.2f}")
-    print(f"PPJ           : Rp {rincian['ppj']:,.2f}")
-    print(f"Denda         : Rp {rincian['denda']:,.2f}")
-    print(f"Total Tagihan : Rp {rincian['total_tagihan']:,.2f}")
+    aturan = TARIF_GOLONGAN[golongan_resmi]
+    tarif_1, tarif_2, tarif_3 = aturan["tarif_blok"]
+    biaya_beban = aturan["biaya_beban"]
+    tarif_ppj = aturan["tarif_ppj"]
+
+    biaya_b1 = kwh_b1 * tarif_1
+    biaya_b2 = kwh_b2 * tarif_2
+    biaya_b3 = kwh_b3 * tarif_3
+    biaya_pemakaian = biaya_b1 + biaya_b2 + biaya_b3
+
+    subtotal_tagihan = biaya_pemakaian + biaya_beban
+    nominal_ppj = int(round(subtotal_tagihan * tarif_ppj))
+
+    if status_bayar == "Terlambat":
+        denda = aturan["denda"]
+    elif status_bayar == "Tepat Waktu":
+        denda = 0
+    else:
+        raise ValueError("Status bayar harus 'Tepat Waktu' atau 'Terlambat'.")
+
+    total_tagihan = subtotal_tagihan + nominal_ppj + denda
+
+    return biaya_b1, biaya_b2, biaya_b3, biaya_beban, nominal_ppj, denda, total_tagihan
 
 
-# Bagian ini hanya jalan kalau file dijalankan langsung, tidak saat di-import
-if __name__ == "__main__":
-    total, biaya_kwh, nilai_ppj, nilai_denda, beban, info = hitung_tagihan_listrik(
-        golongan="R-1/1300VA",
-        kwh=350,
-        terlambat=True,
+def ringkas_rekap_periode(daftar_data_pelanggan):
+    """
+    Menghitung ringkasan akhir periode dari seluruh pelanggan.
+    Multiple return:
+    (jumlah_pelanggan, total_kwh, total_biaya_dan_beban, total_ppj, total_denda, grand_total)
+    """
+    jumlah_pelanggan = len(daftar_data_pelanggan)
+    total_kwh = 0
+    total_biaya_dan_beban = 0
+    total_ppj = 0
+    total_denda = 0
+    grand_total = 0
+
+    for item in daftar_data_pelanggan:
+        total_kwh += item["total_kwh"]
+        total_biaya_dan_beban += item["biaya_pemakaian"] + item["biaya_beban"]
+        total_ppj += item["nominal_ppj"]
+        total_denda += item["denda"]
+        grand_total += item["total_tagihan"]
+
+    return (
+        jumlah_pelanggan,
+        total_kwh,
+        total_biaya_dan_beban,
+        total_ppj,
+        total_denda,
+        grand_total,
     )
-    cetak_struk(info)
