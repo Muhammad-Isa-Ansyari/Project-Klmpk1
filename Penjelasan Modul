@@ -1,0 +1,126 @@
+Penjelasan Modul 
+
+
+Berikut penjelasan tiap bagian kode pada **`tarif_listrik.py`** dan **`tagihan_bulanan.py`** (versi dasar yang mudah dijelaskan saat presentasi) sesuai ketentuan **Studi Kasus 03**.
+
+---
+
+## 1. Penjelasan `tarif_listrik.py` (Modul Perhitungan)
+
+### `TARIF` (Dictionary Konstanta Tarif)
+
+* Menyimpan data aturan tiap golongan: `R1-900`, `R1-1300`, `R1-2200`, dan `B1-Bisnis`.
+
+
+* Isinya berupa *tuple* berurutan: `((tarif_blok1, tarif_blok2, tarif_blok3), biaya_beban, tarif_ppj, denda_terlambat)`.
+
+
+* Diletakkan di tingkat modul (global) agar mudah dibaca dan dipakai ulang tanpa menimpa fungsi bawaan Python.
+
+
+
+### `normalisasi_golongan(nama)`
+
+* Membersihkan spasi di awal/akhir dengan `.strip()` dan mengubah ke huruf kecil dengan `.lower()`.
+* Melakukan perulangan `for` pada `TARIF` untuk mencocokkan input dengan nama golongan resmi (mendukung *case-insensitive*, misalnya `r1-1300` menjadi `R1-1300`).
+
+
+* Mengembalikan nama golongan resmi jika cocok, atau `None` jika tidak ditemukan.
+
+### `pecah_blok_kwh(total_kwh)`
+
+* Memecah `total_kwh` ke dalam 3 blok progresif memakai `if / elif / else`:
+
+
+* Jika `total_kwh <= 60`: seluruhnya masuk ke `b1`, sedangkan `b2 = 0` dan `b3 = 0`.
+
+
+* Jika `total_kwh <= 200`: `b1 = 60`, `b2 = total_kwh - 60` (maksimal 140 kWh), dan `b3 = 0`.
+
+
+* Jika `> 200`: `b1 = 60`, `b2 = 140`, dan `b3 = total_kwh - 200`.
+
+
+
+
+* Menerapkan **multiple return** dengan mengembalikan `b1, b2, b3` sekaligus.
+
+
+
+### `hitung_rincian_tagihan(golongan, b1, b2, b3, status_bayar)`
+
+* Mengambil aturan golongan resmi lalu membongkar *tuple* tarif blok, biaya beban, tarif PPJ, dan denda terlambat.
+
+
+* Menghitung biaya per blok (`biaya_b1`, `biaya_b2`, `biaya_b3`), menjumlahkannya menjadi `biaya_pemakaian`, lalu menambah `beban` menjadi `subtotal`.
+
+
+* Menghitung PPJ dengan `int(round(subtotal * tarif_ppj))` agar dibulatkan ke rupiah terdekat.
+
+
+* Menentukan `denda`: bernilai `denda_telat` jika `status_bayar == "Terlambat"`, atau `0` jika `"Tepat Waktu"`.
+
+
+* Menghitung `total = subtotal + nominal_ppj + denda`.
+
+
+* Menerapkan **multiple return** dengan mengembalikan 7 nilai: `biaya_b1, biaya_b2, biaya_b3, beban, nominal_ppj, denda, total`.
+
+
+
+### `ringkas_rekap_periode(data_pelanggan)`
+
+* Menyiapkan variabel penampung awal (`0`) untuk akumulasi lintas pelanggan.
+* Melakukan perulangan `for` pada `data_pelanggan` untuk menjumlahkan kWh, biaya pemakaian & beban, PPJ, denda, dan grand total.
+
+
+* Menerapkan **multiple return** dengan mengembalikan 6 nilai rekap periode sekaligus.
+
+
+
+---
+
+## 2. Penjelasan `tagihan_bulanan.py` (Program Utama)
+
+### Bagian Validasi Input (`while True`)
+
+* `minta_periode()`: mengulang input sampai teks periode tidak kosong (`periode != ""`).
+
+
+* `minta_jumlah()`: mengulang sampai input berupa angka bulat positif (`teks.isdigit()` dan `jumlah > 0`).
+
+
+* `minta_golongan()`: mengulang sampai `normalisasi_golongan()` mengembalikan golongan yang valid.
+
+
+* `minta_angka(pesan, minimal)`: mengubah koma ke titik bila ada, mencoba konversi ke `float`, dan memastikan nilainya `>= minimal` (dipakai untuk `meter_bulan_lalu >= 0` lalu `meter_bulan_ini >= meter_bulan_lalu`).
+
+
+* `minta_status()`: mengulang sampai pengguna mengetik `"Tepat Waktu"` atau `"Terlambat"` (tidak peka huruf besar/kecil).
+
+
+
+### Bagian Pencetakan (`cetak_struk` & `cetak_rekap`)
+
+* `cetak_struk(...)`: menampilkan rincian satu pelanggan mulai dari periode, nomor urut, golongan, meter lalu/ini, pemakaian per blok beserta biayanya, biaya beban, PPJ, status, denda, hingga total tagihan.
+
+
+* `cetak_rekap(...)`: menampilkan ringkasan akhir seluruh pelanggan setelah periode selesai diproses.
+
+
+
+### Alur Utama `main()` & `if __name__ == "__main__":`
+
+* Meminta `periode` dan `jumlah` pelanggan di awal.
+
+
+* Menggunakan perulangan `for no in range(1, jumlah + 1)` untuk memproses tiap pelanggan satu per satu.
+
+
+* Menghitung `kwh = ini - lalu`, memecah blok dengan `pecah_blok_kwh`, menghitung rincian dengan `hitung_rincian_tagihan`, mencetak struk, dan menyimpan ringkasan item ke `rekap_list`.
+
+
+* Setelah loop `for` selesai, memanggil `ringkas_rekap_periode(rekap_list)` dan `cetak_rekap(...)`.
+
+
+* Blok `if __name__ == "__main__": main()` memastikan `main()` hanya berjalan saat `tagihan_bulanan.py` dijalankan langsung.
