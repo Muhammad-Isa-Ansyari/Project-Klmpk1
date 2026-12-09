@@ -1,0 +1,78 @@
+psudo tarif_listrik.py
+
+KONSTANTA
+    TARIF -> kamus berisi data per golongan:
+        golongan -> ((tarif_blok1, tarif_blok2, tarif_blok3), biaya_beban, tarif_ppj, denda_terlambat)
+        "R1-900"    -> ((600, 1000, 1352), 20000, 0.05, 15000)
+        "R1-1300"   -> ((1352, 1444, 1550), 30000, 0.07, 25000)
+        "R1-2200"   -> ((1444, 1550, 1699), 45000, 0.08, 40000)
+        "B1-Bisnis" -> ((1114, 1444, 1699), 75000, 0.10, 75000)
+
+
+FUNGSI normalisasi_golongan(nama)
+    bersih <- huruf_kecil(hapus_spasi_pinggir(nama))
+    UNTUK SETIAP golongan DALAM TARIF
+        JIKA huruf_kecil(golongan) = bersih MAKA
+            KEMBALIKAN golongan
+        AKHIR JIKA
+    AKHIR UNTUK
+    KEMBALIKAN KOSONG
+
+
+FUNGSI pecah_blok_kwh(total_kwh)
+    JIKA total_kwh <= 60 MAKA
+        b1 <- total_kwh
+        b2 <- 0
+        b3 <- 0
+    SELAIN ITU JIKA total_kwh <= 200 MAKA
+        b1 <- 60
+        b2 <- total_kwh - 60
+        b3 <- 0
+    SELAIN ITU
+        b1 <- 60
+        b2 <- 140
+        b3 <- total_kwh - 200
+    AKHIR JIKA
+    KEMBALIKAN b1, b2, b3
+
+
+FUNGSI hitung_rincian_tagihan(golongan, b1, b2, b3, status_bayar)
+    golongan_resmi <- normalisasi_golongan(golongan)
+    (tarif_blok, beban, tarif_ppj, denda_telat) <- TARIF[golongan_resmi]
+    (t1, t2, t3) <- tarif_blok
+
+    biaya_b1 <- b1 * t1
+    biaya_b2 <- b2 * t2
+    biaya_b3 <- b3 * t3
+
+    biaya_pemakaian <- biaya_b1 + biaya_b2 + biaya_b3
+    subtotal <- biaya_pemakaian + beban
+    nominal_ppj <- BULATKAN_KE_BILANGAN_BULAT(subtotal * tarif_ppj)
+
+    JIKA status_bayar = "Terlambat" MAKA
+        denda <- denda_telat
+    SELAIN ITU
+        denda <- 0
+    AKHIR JIKA
+
+    total <- subtotal + nominal_ppj + denda
+    KEMBALIKAN biaya_b1, biaya_b2, biaya_b3, beban, nominal_ppj, denda, total
+
+
+FUNGSI ringkas_rekap_periode(data_pelanggan)
+    jumlah <- BANYAK_ELEMEN(data_pelanggan)
+    total_kwh <- 0
+    biaya_dan_beban <- 0
+    total_ppj <- 0
+    total_denda <- 0
+    grand_total <- 0
+
+    UNTUK SETIAP item DALAM data_pelanggan
+        total_kwh <- total_kwh + item.kwh
+        biaya_dan_beban <- biaya_dan_beban + item.biaya_dan_beban
+        total_ppj <- total_ppj + item.ppj
+        total_denda <- total_denda + item.denda
+        grand_total <- grand_total + item.total
+    AKHIR UNTUK
+
+    KEMBALIKAN jumlah, total_kwh, biaya_dan_beban, total_ppj, total_denda, grand_total

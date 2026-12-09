@@ -1,0 +1,128 @@
+tagihan_bulanan.py
+
+IMPOR dari tarif_listrik:
+    TARIF, hitung_rincian_tagihan, normalisasi_golongan,
+    pecah_blok_kwh, ringkas_rekap_periode
+
+
+FUNGSI minta_periode()
+    ULANGI SELAMA BENAR
+        BACA periode
+        periode <- hapus_spasi_pinggir(periode)
+        JIKA periode ≠ "" MAKA
+            KEMBALIKAN periode
+        AKHIR JIKA
+        TAMPILKAN "Periode tidak boleh kosong."
+    AKHIR ULANGI
+
+
+FUNGSI minta_jumlah()
+    ULANGI SELAMA BENAR
+        BACA teks
+        teks <- hapus_spasi_pinggir(teks)
+        JIKA teks terdiri dari angka saja MAKA
+            jumlah <- ubah_ke_bilangan_bulat(teks)
+            JIKA jumlah > 0 MAKA
+                KEMBALIKAN jumlah
+            AKHIR JIKA
+        AKHIR JIKA
+        TAMPILKAN "Masukkan angka bulat lebih dari 0."
+    AKHIR ULANGI
+
+
+FUNGSI minta_golongan()
+    daftar <- gabungkan semua kunci TARIF dengan pemisah ", "
+    ULANGI SELAMA BENAR
+        BACA input_user (dengan petunjuk daftar golongan)
+        resmi <- normalisasi_golongan(input_user)
+        JIKA resmi ≠ KOSONG MAKA
+            KEMBALIKAN resmi
+        AKHIR JIKA
+        TAMPILKAN "Golongan tidak valid."
+    AKHIR ULANGI
+
+
+FUNGSI minta_angka(pesan, minimal)
+    ULANGI SELAMA BENAR
+        BACA teks (dengan petunjuk pesan)
+        teks <- hapus_spasi_pinggir(teks), ganti "," dengan "."
+        COBA
+            angka <- ubah_ke_desimal(teks)
+            JIKA angka >= minimal MAKA
+                KEMBALIKAN angka
+            AKHIR JIKA
+        JIKA GAGAL KONVERSI
+            (abaikan)
+        AKHIR COBA
+        TAMPILKAN "Masukkan angka >= " + minimal
+    AKHIR ULANGI
+
+
+FUNGSI minta_status()
+    ULANGI SELAMA BENAR
+        BACA status
+        status <- huruf_kecil(hapus_spasi_pinggir(status))
+        JIKA status = "tepat waktu" MAKA
+            KEMBALIKAN "Tepat Waktu"
+        AKHIR JIKA
+        JIKA status = "terlambat" MAKA
+            KEMBALIKAN "Terlambat"
+        AKHIR JIKA
+        TAMPILKAN "Ketik 'Tepat Waktu' atau 'Terlambat'."
+    AKHIR ULANGI
+
+
+PROSEDUR cetak_struk(no, periode, golongan, lalu, ini, kwh,
+                     b1, b2, b3, bb1, bb2, bb3, beban, ppj, denda, total, status)
+    TAMPILKAN "--- STRUK TAGIHAN ---"
+    TAMPILKAN periode, no, golongan, lalu, ini, kwh
+    TAMPILKAN "Blok 1 (0-60)"   : b1 kWh -> bb1
+    TAMPILKAN "Blok 2 (61-200)" : b2 kWh -> bb2
+    TAMPILKAN "Blok 3 (>200)"   : b3 kWh -> bb3
+    TAMPILKAN beban, ppj, status, denda, total
+        (semua nominal rupiah dengan pemisah ribuan)
+
+
+PROSEDUR cetak_rekap(periode, jumlah, total_kwh, biaya_dan_beban,
+                     total_ppj, total_denda, grand_total)
+    TAMPILKAN "=== REKAPITULASI PERIODE ==="
+    TAMPILKAN periode, jumlah, total_kwh
+    TAMPILKAN biaya_dan_beban, total_ppj, total_denda, grand_total
+        (semua nominal rupiah dengan pemisah ribuan)
+
+
+PROGRAM UTAMA main()
+    periode <- minta_periode()
+    jumlah <- minta_jumlah()
+    rekap_list <- daftar kosong
+
+    UNTUK no <- 1 SAMPAI jumlah
+        TAMPILKAN "Input Pelanggan ke-" + no
+        golongan <- minta_golongan()
+        lalu <- minta_angka("Meter bulan lalu: ", 0)
+        ini <- minta_angka("Meter bulan ini: ", lalu)
+        status <- minta_status()
+
+        kwh <- ini - lalu
+        (b1, b2, b3) <- pecah_blok_kwh(kwh)
+        (bb1, bb2, bb3, beban, ppj, denda, total) <-
+            hitung_rincian_tagihan(golongan, b1, b2, b3, status)
+
+        cetak_struk(no, periode, golongan, lalu, ini, kwh,
+                    b1, b2, b3, bb1, bb2, bb3, beban, ppj, denda, total, status)
+
+        TAMBAHKAN ke rekap_list:
+            { kwh,
+              biaya_dan_beban <- bb1 + bb2 + bb3 + beban,
+              ppj, denda, total }
+    AKHIR UNTUK
+
+    (jumlah_plg, tot_kwh, tot_biaya_beban, tot_ppj, tot_denda, grand_tot) <-
+        ringkas_rekap_periode(rekap_list)
+    cetak_rekap(periode, jumlah_plg, tot_kwh, tot_biaya_beban,
+                tot_ppj, tot_denda, grand_tot)
+
+
+JIKA program dijalankan langsung MAKA
+    main()
+AKHIR JIKA
