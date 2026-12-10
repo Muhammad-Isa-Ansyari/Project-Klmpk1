@@ -83,7 +83,7 @@ def cetak_rekap(periode, jumlah, total_kwh, biaya_dan_beban, total_ppj, total_de
     print(f"Biaya & Beban Total  : Rp {biaya_dan_beban:,.0f}")
     print(f"Total PPJ            : Rp {total_ppj:,.0f}")
     print(f"Total Denda          : Rp {total_denda:,.0f}")
-    print(f"Grand Total Tagihan  : Rp {grand_total:,.0f}")
+    print(f"Total Tagihan Pelanggan : Rp {grand_total:,.0f}")
 
 
 def main():
