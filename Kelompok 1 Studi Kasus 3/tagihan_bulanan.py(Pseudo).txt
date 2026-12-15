@@ -1,0 +1,145 @@
+tagihan_bulanan.py(new)
+
+IMPOR dari tarif_listrik:
+    TARIF,
+    hitung_rincian_tagihan,
+    normalisasi_golongan,
+    pecah_blok_kwh,
+    ringkas_rekap_periode
+
+
+FUNGSI minta_periode()
+    ULANGI SELAMA BENAR
+        BACA periode DENGAN PETUNJUK "Periode penagihan: "
+        periode <- hapus_spasi_pinggir(periode)
+        JIKA periode ≠ "" MAKA
+            KEMBALIKAN periode
+        AKHIR JIKA
+        TAMPILKAN "Periode tidak boleh kosong."
+    AKHIR ULANGI
+
+
+FUNGSI minta_jumlah()
+    ULANGI SELAMA BENAR
+        BACA teks DENGAN PETUNJUK "Jumlah pelanggan: "
+        teks <- hapus_spasi_pinggir(teks)
+        JIKA teks hanya berisi digit angka MAKA
+            jumlah <- int(teks)
+            JIKA jumlah > 0 MAKA
+                KEMBALIKAN jumlah
+            AKHIR JIKA
+        AKHIR JIKA
+        TAMPILKAN "Masukkan angka bulat lebih dari 0."
+    AKHIR ULANGI
+
+
+FUNGSI minta_golongan()
+    daftar <- gabungkan semua kunci TARIF dengan pemisah ", "
+    ULANGI SELAMA BENAR
+        BACA input_user DENGAN PETUNJUK "Golongan (" + daftar + "): "
+        resmi <- normalisasi_golongan(input_user)
+        JIKA resmi ≠ KOSONG (None) MAKA
+            KEMBALIKAN resmi
+        AKHIR JIKA
+        TAMPILKAN "Golongan tidak valid."
+    AKHIR ULANGI
+
+
+FUNGSI minta_angka(pesan, minimal)
+    ULANGI SELAMA BENAR
+        BACA teks DENGAN PETUNJUK pesan
+        teks <- hapus_spasi_pinggir(teks), lalu ganti "," dengan "."
+        COBA
+            angka <- float(teks)
+            JIKA angka >= minimal MAKA
+                KEMBALIKAN angka
+            AKHIR JIKA
+        TANGKAP KESALAHAN ValueError
+            LEWATI
+        AKHIR COBA
+        TAMPILKAN "Masukkan angka >= " + minimal + "."
+    AKHIR ULANGI
+
+
+FUNGSI minta_status()
+    ULANGI SELAMA BENAR
+        BACA status DENGAN PETUNJUK "Status bayar (Tepat Waktu / Terlambat): "
+        status <- huruf_kecil(hapus_spasi_pinggir(status))
+        JIKA status = "tepat waktu" MAKA
+            KEMBALIKAN "Tepat Waktu"
+        AKHIR JIKA
+        JIKA status = "terlambat" MAKA
+            KEMBALIKAN "Terlambat"
+        AKHIR JIKA
+        TAMPILKAN "Ketik 'Tepat Waktu' atau 'Terlambat'."
+    AKHIR ULANGI
+
+
+PROSEDUR cetak_struk(no, periode, golongan, lalu, ini, kwh, b1, b2, b3,
+                     bb1, bb2, bb3, beban, ppj, denda, total, status)
+    TAMPILKAN "\n--- STRUK TAGIHAN ---"
+    TAMPILKAN "Periode       : " + periode
+    TAMPILKAN "Pelanggan ke- : " + no
+    TAMPILKAN "Golongan      : " + golongan
+    TAMPILKAN "Meter Lalu    : " + lalu
+    TAMPILKAN "Meter Ini     : " + ini
+    TAMPILKAN "Total kWh     : " + kwh
+    TAMPILKAN "Blok 1 (0-60) : " + b1 + " kWh -> Rp " + format_ribuan(bb1)
+    TAMPILKAN "Blok 2 (61-200): " + b2 + " kWh -> Rp " + format_ribuan(bb2)
+    TAMPILKAN "Blok 3 (>200) : " + b3 + " kWh -> Rp " + format_ribuan(bb3)
+    TAMPILKAN "Biaya Beban   : Rp " + format_ribuan(beban)
+    TAMPILKAN "PPJ           : Rp " + format_ribuan(ppj)
+    TAMPILKAN "Status        : " + status
+    TAMPILKAN "Denda         : Rp " + format_ribuan(denda)
+    TAMPILKAN "Total Tagihan : Rp " + format_ribuan(total)
+
+
+PROSEDUR cetak_rekap(periode, jumlah, total_kwh, biaya_dan_beban,
+                     total_ppj, total_denda, grand_total)
+    TAMPILKAN "\n=== REKAPITULASI PERIODE ==="
+    TAMPILKAN "Periode Tagihan      : " + periode
+    TAMPILKAN "Jumlah Pelanggan     : " + jumlah
+    TAMPILKAN "Total kWh Terpakai   : " + total_kwh
+    TAMPILKAN "Biaya & Beban Total  : Rp " + format_ribuan(biaya_dan_beban)
+    TAMPILKAN "Total PPJ            : Rp " + format_ribuan(total_ppj)
+    TAMPILKAN "Total Denda          : Rp " + format_ribuan(total_denda)
+    TAMPILKAN "Total Tagihan Pelanggan : Rp " + format_ribuan(grand_total)
+
+
+PROGRAM UTAMA main()
+    periode <- minta_periode()
+    jumlah <- minta_jumlah()
+    rekap_list <- daftar kosong []
+
+    UNTUK no DARI 1 SAMPAI jumlah
+        TAMPILKAN "\nInput Pelanggan ke-" + no
+        golongan <- minta_golongan()
+        lalu <- minta_angka("Meter bulan lalu: ", 0)
+        ini <- minta_angka("Meter bulan ini: ", lalu)
+        status <- minta_status()
+
+        kwh <- ini - lalu
+        b1, b2, b3 <- pecah_blok_kwh(kwh)
+        bb1, bb2, bb3, beban, ppj, denda, total <-
+            hitung_rincian_tagihan(golongan, b1, b2, b3, status)
+
+        cetak_struk(no, periode, golongan, lalu, ini, kwh,
+                    b1, b2, b3, bb1, bb2, bb3, beban, ppj, denda, total, status)
+
+        TAMBAHKAN ke rekap_list sebuah kamus:
+            "kwh"             : kwh
+            "biaya_dan_beban" : bb1 + bb2 + bb3 + beban
+            "ppj"             : ppj
+            "denda"           : denda
+            "total"           : total
+    AKHIR UNTUK
+
+    jumlah_plg, tot_kwh, tot_biaya_beban, tot_ppj, tot_denda, grand_tot <-
+        ringkas_rekap_periode(rekap_list)
+    cetak_rekap(periode, jumlah_plg, tot_kwh, tot_biaya_beban,
+                tot_ppj, tot_denda, grand_tot)
+
+
+JIKA __name__ = "__main__" MAKA
+    main()
+AKHIR JIKA
